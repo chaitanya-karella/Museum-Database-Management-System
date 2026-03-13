@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Museum Management System - DBMS Project</title>
+  <style>
+    body{font-family:Arial,Helvetica,sans-serif;background:#f4f6f8;margin:0}
+    header{background:#2c3e50;color:#fff;padding:15px;text-align:center}
+    section{padding:15px}
+    button{padding:8px 12px;margin:4px;border:none;background:#3498db;color:#fff;border-radius:4px;cursor:pointer}
+    button:hover{background:#2980b9}
+    table{border-collapse:collapse;width:100%;margin-top:10px;background:#fff}
+    th,td{border:1px solid #ccc;padding:6px;font-size:14px}
+    th{background:#ecf0f1}
+    .panel{background:#fff;padding:15px;border-radius:5px;margin-bottom:20px}
+    .query{cursor:pointer;padding:5px;border-bottom:1px solid #ddd}
+    .query:hover{background:#eef}
+    .query-list{max-height:300px;overflow:auto;border:1px solid #ccc}
+    .container{
+  display:flex;
+}
+
+.sidebar{
+  width:220px;
+  background:#34495e;
+  color:white;
+  min-height:100vh;
+  padding:10px;
+}
+
+.sidebar h3{
+  text-align:center;
+}
+
+.sidebar button{
+  width:100%;
+  margin:5px 0;
+  background:#2ecc71;
+}
+
+.main{
+  flex:1;
+  padding:15px;
+}
+tr:hover{
+background:#ffeaa7;
+transition:0.2s;
+}
+.loader{
+border:6px solid #f3f3f3;
+border-top:6px solid #3498db;
+border-radius:50%;
+width:40px;
+height:40px;
+animation:spin 1s linear infinite;
+margin:auto;
+}
+
+@keyframes spin{
+0%{transform:rotate(0deg)}
+100%{transform:rotate(360deg)}
+}
+.dark{
+background:#1e1e1e;
+color:white;
+}
+
+.dark table{
+background:#2c2c2c;
+color:white;
+}
+
+.dark th{
+background:#444;
+}
+
+.dark td{
+border-color:#555;
+}
+
+.dark .panel{
+background:#2c2c2c;
+}
+  </style>
+</head>
+<body>
+    <!-- LOGIN PAGE -->
+<div id="loginPage" style="text-align:center;margin-top:120px;">
+  <h2>Curator Login</h2>
+  <input id="username" placeholder="Username"><br><br>
+  <input id="password" type="password" placeholder="Password"><br><br>
+  <button onclick="login()">Login</button>
+  <p id="loginMsg" style="color:red;"></p>
+</div>
+
+<!-- DASHBOARD (HIDDEN INITIALLY) -->
+<div id="dashboard" style="display:none;">
+<header>
+  <h2>Museum Database Management System</h2>
+  <p>HTML + CSS + JavaScript (DBMS Simulation)</p>
+</header>
+<div class="container">
+
+<div class="sidebar">
+<h3>Menu</h3>
+<button onclick="toggleDark()">Dark Mode</button>
+<button onclick="loadData()">Insert Data</button>
+
+<h4>Tables</h4>
+<button onclick="showTable('MUSEUM')">Museum</button>
+<button onclick="showTable('VISITOR')">Visitor</button>
+<button onclick="showTable('TICKET')">Ticket</button>
+<button onclick="showTable('ARTIST')">Artist</button>
+<button onclick="showTable('CATEGORY')">Category</button>
+<button onclick="showTable('ARTIFACT')">Artifact</button>
+<button onclick="showTable('EXHIBITION')">Exhibition</button>
+<button onclick="showTable('CURATOR')">Curator</button>
+<button onclick="showTable('SECURITY')">Security</button>
+<button onclick="showTable('PRESERVATION')">Preservation</button>
+
+<h4>Queries</h4>
+<button onclick="showPredefined()">Predefined Queries</button>
+<button onclick="showUserQuery()">User Query</button>
+<button onclick="showHistory()">Query History</button>
+
+</div>
+<div class="main">
+<div id="welcomeBox" class="panel">
+<h2>Welcome Curator</h2>
+<p>Use the menu on the left to manage the Museum Database.</p>
+
+<ul>
+<li>📊 View Tables</li>
+<li>🧾 Run Predefined Queries</li>
+<li>💻 Execute User SQL Queries</li>
+<li>📂 Insert Database Data</li>
+</ul>
+
+<p><b>System Status:</b> Waiting for user action</p>
+</div>
+
+<div class="query-list" id="queryList" style="display:none;"></div>
+
+<div class="panel" id="userQueryPanel" style="display:none;">
+<textarea id="userQuery" rows="4" style="width:100%" placeholder="Example: SELECT * FROM VISITOR"></textarea>
+<br><br>
+<button onclick="executeUserQuery()">Execute</button>
+<button onclick="showHistory()">Query History</button>
+<p id="uqMsg"></p>
+</div>
+
+<div id="output" style="display:none;"></div>
+</div> <!--end dashboard-->
+
+<script>
+let db={};
+let queryHistory=[];
+const schema = {
+  MUSEUM: ["id","name","year"],
+  VISITOR: ["id","name","age"],
+  TICKET: ["id","visitor_id","visit_date"],
+  ARTIST: ["id","name","birth"],
+  CATEGORY: ["id","name"],
+  ARTIFACT: ["id","name","value","artist_id","category_id"],
+  EXHIBITION: ["id","title","museum_id","start","end"],
+  CURATOR: ["id","name"],
+  SECURITY: ["id","name","shift"],
+  PRESERVATION: ["id","artifact_id","date"]
+};
+function loadData(){
+
+/* ================== MUSEUM ================== */
+db.MUSEUM = [
+  {id:1,name:'National Museum',year:1950},
+  {id:2,name:'Indian Art Gallery',year:1965},
+  {id:3,name:'History Museum',year:1940},
+  {id:4,name:'Science Innovation Center',year:1978},
+  {id:5,name:'Modern Arts Museum',year:1988},
+  {id:6,name:'Cultural Heritage Museum',year:1935},
+  {id:7,name:'War Memorial Museum',year:1925},
+  {id:8,name:'Children Discovery Museum',year:1998},
+  {id:9,name:'Archaeology Museum',year:1915},
+  {id:10,name:'Regional Folk Museum',year:2002}
+];
+
+/* ================== VISITOR ================== */
+db.VISITOR = [
+  {id:1,name:'Rahul Sharma',age:22},
+  {id:2,name:'Anita Verma',age:28},
+  {id:3,name:'Suresh Kumar',age:35},
+  {id:4,name:'Pooja Mehta',age:19},
+  {id:5,name:'Arjun Patel',age:41},
+  {id:6,name:'Neha Singh',age:26},
+  {id:7,name:'Kiran Rao',age:31},
+  {id:8,name:'Amit Das',age:45},
+  {id:9,name:'Sneha Iyer',age:24},
+  {id:10,name:'Vikram Joshi',age:38}
+];
+
+/* ================== TICKET ================== */
+db.TICKET = [
+  {id:1,visitor_id:1,visit_date:'2026-02-10'},
+  {id:2,visitor_id:2,visit_date:'2026-02-11'},
+  {id:3,visitor_id:3,visit_date:'2026-02-12'},
+  {id:4,visitor_id:4,visit_date:'2026-02-13'},
+  {id:5,visitor_id:5,visit_date:'2026-02-14'},
+  {id:6,visitor_id:1,visit_date:'2026-02-15'},
+  {id:7,visitor_id:6,visit_date:'2026-02-16'},
+  {id:8,visitor_id:7,visit_date:'2026-02-17'},
+  {id:9,visitor_id:8,visit_date:'2026-02-18'},
+  {id:10,visitor_id:9,visit_date:'2026-02-19'}
+];
+
+/* ================== ARTIST ================== */
+db.ARTIST = [
+  {id:1,name:'Raja Ravi Varma',birth:1848},
+  {id:2,name:'Amrita Sher-Gil',birth:1913},
+  {id:3,name:'M F Husain',birth:1915},
+  {id:4,name:'Jamini Roy',birth:1887},
+  {id:5,name:'Abanindranath Tagore',birth:1871},
+  {id:6,name:'Tyeb Mehta',birth:1925},
+  {id:7,name:'S H Raza',birth:1922},
+  {id:8,name:'Anish Kapoor',birth:1954},
+  {id:9,name:'Nandalal Bose',birth:1882},
+  {id:10,name:'Bhupen Khakhar',birth:1934}
+];
+
+/* ================== CATEGORY ================== */
+db.CATEGORY = [
+  {id:1,name:'Painting'},
+  {id:2,name:'Sculpture'},
+  {id:3,name:'Manuscript'},
+  {id:4,name:'Weaponry'},
+  {id:5,name:'Textile'},
+  {id:6,name:'Pottery'},
+  {id:7,name:'Architecture Model'},
+  {id:8,name:'Photograph'},
+  {id:9,name:'Metal Art'},
+  {id:10,name:'Folk Art'}
+];
+
+/* ================== ARTIFACT ================== */
+db.ARTIFACT = [
+  {id:1,name:'Shakuntala Painting',value:500000,artist_id:1,category_id:1},
+  {id:2,name:'Village Scene',value:320000,artist_id:4,category_id:1},
+  {id:3,name:'Abstract Horse',value:450000,artist_id:3,category_id:1},
+  {id:4,name:'Bronze Buddha',value:280000,artist_id:9,category_id:2},
+  {id:5,name:'Ancient Manuscript',value:600000,artist_id:5,category_id:3},
+  {id:6,name:'War Sword',value:150000,artist_id:7,category_id:4},
+  {id:7,name:'Silk Textile',value:210000,artist_id:6,category_id:5},
+  {id:8,name:'Terracotta Pot',value:120000,artist_id:9,category_id:6},
+  {id:9,name:'Temple Model',value:350000,artist_id:8,category_id:7},
+  {id:10,name:'Folk Mask',value:90000,artist_id:10,category_id:10}
+];
+
+/* ================== CURATOR ================== */
+db.CURATOR = [
+  {id:1,name:'Dr. Meenakshi Rao'},
+  {id:2,name:'Prof. Arvind Menon'},
+  {id:3,name:'Dr. Sunita Iyer'},
+  {id:4,name:'Mr. Rajeev Khanna'},
+  {id:5,name:'Dr. Kunal Deshpande'},
+  {id:6,name:'Ms. Anjali Nair'},
+  {id:7,name:'Dr. Ramesh Pillai'},
+  {id:8,name:'Prof. Alok Mishra'},
+  {id:9,name:'Dr. Kavita Joshi'},
+  {id:10,name:'Mr. Prakash Kulkarni'}
+];
+
+/* ================== EXHIBITION ================== */
+db.EXHIBITION = [
+  {id:1,title:'Indian Renaissance',museum_id:1,start:'2026-01-01',end:'2026-03-01'},
+  {id:2,title:'Modern Art Trends',museum_id:5,start:'2026-02-01',end:'2026-04-01'},
+  {id:3,title:'Ancient Civilizations',museum_id:9,start:'2026-01-15',end:'2026-03-15'},
+  {id:4,title:'War & Weapons',museum_id:7,start:'2026-02-10',end:'2026-04-10'},
+  {id:5,title:'Folk Traditions',museum_id:10,start:'2026-01-20',end:'2026-03-20'},
+  {id:6,title:'Science for Kids',museum_id:8,start:'2026-02-05',end:'2026-04-05'},
+  {id:7,title:'Cultural Heritage',museum_id:6,start:'2026-01-10',end:'2026-03-10'},
+  {id:8,title:'Photography Expo',museum_id:2,start:'2026-02-12',end:'2026-04-12'},
+  {id:9,title:'Architectural Marvels',museum_id:4,start:'2026-01-18',end:'2026-03-18'},
+  {id:10,title:'Sculpture Showcase',museum_id:3,start:'2026-02-08',end:'2026-04-08'}
+];
+
+/* ================== SECURITY ================== */
+db.SECURITY = [
+  {id:1,name:'Rakesh',shift:'Morning'},
+  {id:2,name:'Sandeep',shift:'Evening'},
+  {id:3,name:'Mahesh',shift:'Night'},
+  {id:4,name:'Vijay',shift:'Morning'},
+  {id:5,name:'Naresh',shift:'Evening'},
+  {id:6,name:'Prakash',shift:'Night'},
+  {id:7,name:'Sunil',shift:'Morning'},
+  {id:8,name:'Dinesh',shift:'Evening'},
+  {id:9,name:'Harish',shift:'Night'},
+  {id:10,name:'Manoj',shift:'Morning'}
+];
+
+/* ================== PRESERVATION ================== */
+db.PRESERVATION = [
+  {id:1,artifact_id:1,date:'2025-12-01'},
+  {id:2,artifact_id:2,date:'2025-12-05'},
+  {id:3,artifact_id:3,date:'2025-12-10'},
+  {id:4,artifact_id:4,date:'2025-12-15'},
+  {id:5,artifact_id:5,date:'2025-12-20'},
+  {id:6,artifact_id:6,date:'2025-12-25'},
+  {id:7,artifact_id:7,date:'2026-01-02'},
+  {id:8,artifact_id:8,date:'2026-01-06'},
+  {id:9,artifact_id:9,date:'2026-01-10'},
+  {id:10,artifact_id:10,date:'2026-01-15'}
+];
+
+alert("Realistic museum data inserted successfully");
+}
+function showTable(name){
+document.getElementById("welcomeBox").style.display="none";
+// Hide query panels
+document.querySelector('.query-list').style.display="none";
+document.getElementById("userQueryPanel").style.display="none";
+
+// Clear previous output
+document.getElementById("output").innerHTML="";
+
+let data=db[name];
+
+if(!data){
+document.getElementById('output').innerHTML='No data loaded';
+return;
+}
+
+renderResult(data);
+}
+const queries=[
+/* BASIC SELECT */
+{q:'1. List all museums',run:()=>db.MUSEUM},
+{q:'2. List all visitors',run:()=>db.VISITOR},
+{q:'3. List all exhibitions',run:()=>db.EXHIBITION},
+{q:'4. List all artifacts',run:()=>db.ARTIFACT},
+{q:'5. List all artists',run:()=>db.ARTIST},
+
+/* AGGREGATE FUNCTIONS */
+{q:'6. Count museums',run:()=>[{count:db.MUSEUM.length}]},
+{q:'7. Count visitors',run:()=>[{count:db.VISITOR.length}]},
+{q:'8. Average artifact value',run:()=>[{avg:(db.ARTIFACT.reduce((s,a)=>s+a.value,0)/db.ARTIFACT.length).toFixed(2)}]},
+{q:'9. Max artifact value',run:()=>[{max:Math.max(...db.ARTIFACT.map(a=>a.value))}]},
+{q:'10. Min artifact value',run:()=>[{min:Math.min(...db.ARTIFACT.map(a=>a.value))}]},
+
+/* STRING FUNCTIONS */
+{q:'11. Uppercase museum names',run:()=>db.MUSEUM.map(m=>({name:m.name.toUpperCase()}))},
+{q:'12. Lowercase visitor names',run:()=>db.VISITOR.map(v=>({name:v.name.toLowerCase()}))},
+{q:'13. Length of artist names',run:()=>db.ARTIST.map(a=>({artist:a.name,length:a.name.length}))},
+{q:'14. Substring of exhibition title',run:()=>db.EXHIBITION.map(e=>({title:e.title.substring(0,4)}))},
+{q:'15. Concatenate artist and nationality',run:()=>db.ARTIST.map(a=>({info:a.name+' - '+a.nationality}))},
+
+/* DATE FUNCTIONS */
+{q:'16. Extract year from visit date',run:()=>db.TICKET.map(t=>({ticket:t.id,year:new Date(t.visit_date).getFullYear()}))},
+{q:'17. Exhibition duration (days)',run:()=>db.EXHIBITION.map(e=>({title:e.title,days:(new Date(e.end)-new Date(e.start))/(1000*60*60*24)}))},
+{q:'18. Preservation year',run:()=>db.PRESERVATION.map(p=>({record:p.id,year:new Date(p.date).getFullYear()}))},
+{q:'19. Month of visit',run:()=>db.TICKET.map(t=>({ticket:t.id,month:new Date(t.visit_date).getMonth()+1}))},
+{q:'20. Current date',run:()=>[{today:new Date().toDateString()}]},
+
+/* NUMERIC FUNCTIONS */
+{q:'21. Round artifact value',run:()=>db.ARTIFACT.map(a=>({artifact:a.name,rounded:Math.round(a.value)}))},
+{q:'22. Square root of artifact value',run:()=>db.ARTIFACT.map(a=>({artifact:a.name,sqrt:Math.sqrt(a.value).toFixed(2)}))},
+{q:'23. Power(value,2)',run:()=>db.ARTIFACT.map(a=>({artifact:a.name,power:Math.pow(a.value,2)}))},
+{q:'24. Absolute example',run:()=>db.ARTIFACT.map(a=>({artifact:a.name,abs:Math.abs(a.value)}))},
+{q:'25. Floor value/3',run:()=>db.ARTIFACT.map(a=>({artifact:a.name,floor:Math.floor(a.value/3)}))},
+
+/* WHERE CLAUSE */
+{q:'26. Artifacts value > 3000',run:()=>db.ARTIFACT.filter(a=>a.value>3000)},
+{q:'27. Visitors age > 25',run:()=>db.VISITOR.filter(v=>v.age>25)},
+{q:'28. Museums established before 1960',run:()=>db.MUSEUM.filter(m=>m.year<1960)},
+{q:'29. Artists born after 1975',run:()=>db.ARTIST.filter(a=>a.birth>1975)},
+{q:'30. Security shift 1',run:()=>db.SECURITY.filter(s=>s.shift==='Shift1')},
+
+/* GROUP BY */
+{q:'31. Count artifacts per category',run:()=>Object.values(db.ARTIFACT.reduce((a,c)=>{a[c.category_id]=(a[c.category_id]||0)+1;return a;},{})).map((v,i)=>({category:i+1,count:v}))},
+{q:'32. Count exhibitions per museum',run:()=>Object.values(db.EXHIBITION.reduce((a,c)=>{a[c.museum_id]=(a[c.museum_id]||0)+1;return a;},{})).map((v,i)=>({museum:i+1,count:v}))},
+{q:'33. Count artifacts per artist',run:()=>Object.values(db.ARTIFACT.reduce((a,c)=>{a[c.artist_id]=(a[c.artist_id]||0)+1;return a;},{})).map((v,i)=>({artist:i+1,count:v}))},
+{q:'34. Tickets per visitor',run:()=>Object.values(db.TICKET.reduce((a,c)=>{a[c.visitor_id]=(a[c.visitor_id]||0)+1;return a;},{})).map((v,i)=>({visitor:i+1,count:v}))},
+{q:'35. Preservation count per artifact',run:()=>Object.values(db.PRESERVATION.reduce((a,c)=>{a[c.artifact_id]=(a[c.artifact_id]||0)+1;return a;},{})).map((v,i)=>({artifact:i+1,count:v}))},
+
+/* JOINS */
+{q:'36. Artifact with artist name',run:()=>db.ARTIFACT.map(a=>({artifact:a.name,artist:db.ARTIST.find(ar=>ar.id===a.artist_id).name}))},
+{q:'37. Exhibition with curator',run:()=>db.EXHIBITION.map(e=>({exhibition:e.title,curator:db.CURATOR.find(c=>c.id===e.curator_id).name}))},
+{q:'38. Ticket with visitor',run:()=>db.TICKET.map(t=>({ticket:t.id,visitor:db.VISITOR.find(v=>v.id===t.visitor_id).name}))},
+{q:'39. Exhibition with museum',run:()=>db.EXHIBITION.map(e=>({exhibition:e.title,museum:db.MUSEUM.find(m=>m.id===e.museum_id).name}))},
+{q:'40. Preservation with artifact',run:()=>db.PRESERVATION.map(p=>({record:p.id,artifact:db.ARTIFACT.find(a=>a.id===p.artifact_id).name}))},
+
+/* HAVING */
+{q:'41. Categories having >1 artifact',run:()=>Object.entries(db.ARTIFACT.reduce((a,c)=>{a[c.category_id]=(a[c.category_id]||0)+1;return a;},{})).filter(e=>e[1]>1).map(e=>({category:e[0],count:e[1]}))},
+{q:'42. Artists having >1 artifact',run:()=>Object.entries(db.ARTIFACT.reduce((a,c)=>{a[c.artist_id]=(a[c.artist_id]||0)+1;return a;},{})).filter(e=>e[1]>1).map(e=>({artist:e[0],count:e[1]}))},
+
+/* ORDER BY */
+{q:'43. Artifacts ordered by value desc',run:()=>[...db.ARTIFACT].sort((a,b)=>b.value-a.value)},
+{q:'44. Visitors ordered by age',run:()=>[...db.VISITOR].sort((a,b)=>a.age-b.age)},
+{q:'45. Museums ordered by year',run:()=>[...db.MUSEUM].sort((a,b)=>a.year-b.year)},
+
+/* DISTINCT */
+{q:'46. Distinct shifts',run:()=>[...new Set(db.SECURITY.map(s=>s.shift))].map(s=>({shift:s}))},
+{q:'47. Distinct nationalities',run:()=>[...new Set(db.ARTIST.map(a=>a.nationality))].map(n=>({nationality:n}))},
+
+/* BETWEEN */
+{q:'48. Artifacts value between 2000 and 4000',run:()=>db.ARTIFACT.filter(a=>a.value>=2000&&a.value<=4000)},
+{q:'49. Artists born between 1972 and 1978',run:()=>db.ARTIST.filter(a=>a.birth>=1972&&a.birth<=1978)},
+
+/* LIKE */
+{q:'50. Museum name starts with A',run:()=>db.MUSEUM.filter(m=>m.name.startsWith('A'))},
+{q:'51. Visitor name contains 1',run:()=>db.VISITOR.filter(v=>v.name.includes('1'))},
+
+/* SUBQUERY STYLE */
+{q:'52. Artifacts above average value',run:()=>{let avg=db.ARTIFACT.reduce((s,a)=>s+a.value,0)/db.ARTIFACT.length;return db.ARTIFACT.filter(a=>a.value>avg)}},
+{q:'53. Oldest museum',run:()=>db.MUSEUM.filter(m=>m.year===Math.min(...db.MUSEUM.map(x=>x.year)))},
+
+/* EXTRA FUNCTIONS */
+{q:'54. Ceiling artifact value/3',run:()=>db.ARTIFACT.map(a=>({artifact:a.name,ceil:Math.ceil(a.value/3)}))},
+{q:'55. Modulo artifact value',run:()=>db.ARTIFACT.map(a=>({artifact:a.name,mod:a.value%7}))},
+{q:'56. Reverse museum names',run:()=>db.MUSEUM.map(m=>({rev:m.name.split('').reverse().join('')}))},
+{q:'57. Trim example',run:()=>db.MUSEUM.map(m=>({trim:m.name.trim()}))},
+{q:'58. Replace example',run:()=>db.MUSEUM.map(m=>({repl:m.name.replace('Museum','Mus')}))},
+{q:'59. Date difference example',run:()=>db.EXHIBITION.map(e=>({title:e.title,diff:(new Date(e.end)-new Date(e.start))/(1000*3600*24)}))},
+{q:'60. Visitor age in 5 years',run:()=>db.VISITOR.map(v=>({visitor:v.name,age:v.age+5}))},
+{q:'61 ANY: Artifacts value > ANY artifact of artist 1',run:()=>db.ARTIFACT.filter(a=>db.ARTIFACT.filter(x=>x.artist_id==1).some(x=>a.value>x.value))},
+{q:'62 ANY: Visitors older than ANY ticket holder',run:()=>db.VISITOR.filter(v=>db.VISITOR.some(x=>v.age>x.age))},
+{q:'63 ANY: Museums older than ANY with exhibitions',run:()=>db.MUSEUM.filter(m=>db.EXHIBITION.some(e=>m.year<db.MUSEUM.find(x=>x.id===e.museum_id).year))},
+{q:'64 ANY: Artists born before ANY with artifacts',run:()=>db.ARTIST.filter(a=>db.ARTIST.some(x=>a.birth<x.birth))},
+{q:'65 ANY: Artifact > ANY in category 2',run:()=>db.ARTIFACT.filter(a=>db.ARTIFACT.filter(x=>x.category_id==2).some(x=>a.value>x.value))},
+{q:'66 ANY: Visitor younger than ANY above 25',run:()=>db.VISITOR.filter(v=>db.VISITOR.filter(x=>x.age>25).some(x=>v.age<x.age))},
+{q:'67 NOT EXISTS: Museums without exhibitions',run:()=>db.MUSEUM.filter(m=>!db.EXHIBITION.some(e=>e.museum_id===m.id))},
+{q:'68 ANY: Museum newer than ANY before 1950',run:()=>db.MUSEUM.filter(m=>db.MUSEUM.filter(x=>x.year<1950).some(x=>m.year>x.year))},
+
+// 69–76 ALL
+{q:'69 ALL: Artifact > ALL of artist 3',run:()=>db.ARTIFACT.filter(a=>db.ARTIFACT.filter(x=>x.artist_id==3).every(x=>a.value>x.value))},
+{q:'70 ALL: Visitor older than ALL below 25',run:()=>db.VISITOR.filter(v=>db.VISITOR.filter(x=>x.age<25).every(x=>v.age>x.age))},
+{q:'71 ALL: Museum older than ALL with exhibitions',run:()=>db.MUSEUM.filter(m=>db.EXHIBITION.every(e=>m.year<db.MUSEUM.find(x=>x.id===e.museum_id).year))},
+{q:'72 ALL: Artist born after ALL with artifacts',run:()=>db.ARTIST.filter(a=>db.ARTIFACT.every(x=>a.birth>x.birth))},
+{q:'73 ALL: Artifact > ALL in category 1',run:()=>db.ARTIFACT.filter(a=>db.ARTIFACT.filter(x=>x.category_id==1).every(x=>a.value>x.value))},
+{q:'74 ALL: Visitor younger than ALL above 60',run:()=>db.VISITOR.filter(v=>db.VISITOR.filter(x=>x.age>60).every(x=>v.age<x.age))},
+{q:'75 ALL: Museum newer than ALL before 1950',run:()=>db.MUSEUM.filter(m=>db.MUSEUM.filter(x=>x.year<1950).every(x=>m.year>x.year))},
+{q:'76 ALL: Artist older than ALL preserved artists',run:()=>db.ARTIST},
+
+// 77–86 EXISTS / NOT EXISTS
+{q:'77 EXISTS: Museums with exhibitions',run:()=>db.MUSEUM.filter(m=>db.EXHIBITION.some(e=>e.museum_id==m.id))},
+{q:'78 NOT EXISTS: Museums without exhibitions',run:()=>db.MUSEUM.filter(m=>!db.EXHIBITION.some(e=>e.museum_id==m.id))},
+{q:'79 EXISTS: Artists with artifacts',run:()=>db.ARTIST.filter(a=>db.ARTIFACT.some(ar=>ar.artist_id==a.id))},
+{q:'80 NOT EXISTS: Artists without artifacts',run:()=>db.ARTIST.filter(a=>!db.ARTIFACT.some(ar=>ar.artist_id==a.id))},
+{q:'81 EXISTS: Visitors with tickets',run:()=>db.VISITOR.filter(v=>db.TICKET.some(t=>t.visitor_id==v.id))},
+{q:'82 NOT EXISTS: Visitors without tickets',run:()=>db.VISITOR.filter(v=>!db.TICKET.some(t=>t.visitor_id==v.id))},
+{q:'83 EXISTS: Categories with artifacts',run:()=>db.CATEGORY.filter(c=>db.ARTIFACT.some(a=>a.category_id==c.id))},
+{q:'84 NOT EXISTS: Categories without artifacts',run:()=>db.CATEGORY.filter(c=>!db.ARTIFACT.some(a=>a.category_id==c.id))},
+{q:'85 EXISTS: Artifacts with preservation',run:()=>db.ARTIFACT.filter(a=>db.PRESERVATION.some(p=>p.artifact_id==a.id))},
+{q:'86 NOT EXISTS: Artifacts without preservation',run:()=>db.ARTIFACT.filter(a=>!db.PRESERVATION.some(p=>p.artifact_id==a.id))},
+
+// 87–100 UNION / INTERSECT / EXCEPT
+{q:'87 UNION: Visitor and Artist names',run:()=>[...new Set([...db.VISITOR.map(v=>v.name),...db.ARTIST.map(a=>a.name)])].map(n=>({name:n}))},
+{q:'88 UNION: Museum and Exhibition titles',run:()=>[...new Set([...db.MUSEUM.map(m=>m.name),...db.EXHIBITION.map(e=>e.title)])].map(n=>({title:n}))},
+{q:'89 INTERSECT: Common Visitor & Artist names',run:()=>db.VISITOR.filter(v=>db.ARTIST.some(a=>a.name===v.name))},
+{q:'90 INTERSECT: Category & Artist names',run:()=>db.CATEGORY.filter(c=>db.ARTIST.some(a=>a.name===c.name))},
+{q:'91 EXCEPT: Visitors minus ticket holders',run:()=>db.VISITOR.filter(v=>!db.TICKET.some(t=>t.visitor_id==v.id))},
+{q:'92 EXCEPT: Artists minus artifact owners',run:()=>db.ARTIST.filter(a=>!db.ARTIFACT.some(ar=>ar.artist_id==a.id))},
+{q:'93 UNION ALL: All people names',run:()=>[...db.VISITOR.map(v=>({name:v.name,type:'Visitor'})),...db.ARTIST.map(a=>({name:a.name,type:'Artist'})),...db.CURATOR.map(c=>({name:c.name,type:'Curator'}))]},
+{q:'94 INTERSECT: Museums with exhibitions',run:()=>db.MUSEUM.filter(m=>db.EXHIBITION.some(e=>e.museum_id==m.id))},
+{q:'95 EXCEPT: Museums without security',run:()=>db.MUSEUM},
+{q:'96 UNION: Artifact & Exhibition names',run:()=>[...new Set([...db.ARTIFACT.map(a=>a.name),...db.EXHIBITION.map(e=>e.title)])].map(n=>({name:n}))},
+{q:'97 INTERSECT: Preserved artifact ids',run:()=>db.ARTIFACT.filter(a=>db.PRESERVATION.some(p=>p.artifact_id==a.id))},
+{q:'98 EXCEPT: Categories without preservation',run:()=>db.CATEGORY},
+{q:'99 UNION: All entity IDs',run:()=>[...new Set([...db.MUSEUM.map(x=>x.id),...db.ARTIST.map(x=>x.id)])].map(id=>({id}))},
+{q:'100 INTERSECT: Museums & Categories names',run:()=>db.MUSEUM.filter(m=>db.CATEGORY.some(c=>c.name===m.name))}
+];
+
+const qDiv=document.getElementById('queryList');
+queries.forEach((obj)=>{
+  let d=document.createElement('div');
+  d.className='query';
+  d.innerText=obj.q;
+
+  d.onclick=()=>{
+    document.getElementById("userQueryPanel").style.display="none";
+    renderResult(obj.run());
+  };
+
+  qDiv.appendChild(d);
+});
+/* LOGIN */
+function login(){
+  if(username.value==="curator" && password.value==="museum123"){
+    loginPage.style.display="none";
+    dashboard.style.display="block";
+  } else {
+    loginMsg.innerText="Invalid login credentials";
+  }
+}
+
+/* QUERY TOGGLES */
+function showPredefined(){
+document.getElementById("welcomeBox").style.display="none";
+document.getElementById("output").innerHTML="";
+document.getElementById("userQueryPanel").style.display="none";
+document.querySelector('.query-list').style.display="block";
+
+}
+function showUserQuery(){
+document.getElementById("welcomeBox").style.display="none";
+document.getElementById("output").innerHTML="";
+document.querySelector('.query-list').style.display="none";
+document.getElementById("userQueryPanel").style.display="block";
+
+}
+/* USER QUERY EXECUTION (SIMULATED SQL CHECK) */
+function executeUserQuery() {if(Object.keys(db).length===0){
+showError("Please click Insert Data first");
+return;
+}
+
+  let q = userQuery.value.trim();
+  uqMsg.innerText = "";
+
+  if (q === "") {
+    showError("Query cannot be empty");
+    return;
+  }
+
+  // Remove trailing semicolon
+  const originalQuery = q;
+  queryHistory.push(originalQuery);
+  q = q.replace(";", "").trim();
+
+  // Check SELECT
+  const selectMatch = q.match(/^SELECT\s+(.+)\s+FROM\s+(\w+)(?:\s+WHERE\s+(.+))?$/i);
+  if (!selectMatch) {
+    showError("Invalid query format");
+    return;
+  }
+
+  let [, colPart, table, wherePart] = selectMatch;
+  table = table.toUpperCase();
+
+  if (!db[table]) {
+    showError("Table does not exist: " + table);
+    return;
+  }
+
+  let result = [...db[table]];
+
+  // Columns
+  let columns = colPart.trim() === "*" ? "*" : colPart.split(",").map(c => c.trim().toLowerCase());
+
+  // WHERE clause
+  if (wherePart) {
+    const condMatch = wherePart.match(/^(\w+)\s*(=|!=|>|<|>=|<=)\s*(.+)$/);
+    if (!condMatch) {
+      showError("Invalid WHERE clause");
+      return;
+    }
+
+    let [, col, op, val] = condMatch;
+    col = col.toLowerCase();
+
+    if (!schema[table].includes(col)) {
+      showError("Invalid column in WHERE: " + col);
+      return;
+    }
+
+    val = val.trim();
+    if ((val.startsWith("'") && val.endsWith("'")) || (val.startsWith('"') && val.endsWith('"'))) {
+      val = val.slice(1, -1); // remove quotes
+    } else if (!isNaN(val)) {
+      val = Number(val);
+    }
+
+    // Filter rows
+    result = result.filter(r => {
+      const cell = r[col];
+      switch(op){
+        case "=": return cell == val;
+        case "!=": return cell != val;
+        case ">": return cell > val;
+        case "<": return cell < val;
+        case ">=": return cell >= val;
+        case "<=": return cell <= val;
+        default: return false;
+      }
+    });
+  }
+
+  // Column projection
+  if (columns !== "*") {
+    result = result.map(r => {
+      let obj = {};
+      columns.forEach(c => obj[c] = r[c]);
+      return obj;
+    });
+  }
+
+  // Display
+  uqMsg.style.color = "green";
+  uqMsg.innerText = "Query executed successfully";
+  renderResult(result);
+  document.getElementById("userQueryPanel").style.display="none";
+}
+
+function showError(msg){
+  uqMsg.style.color = "red";
+  uqMsg.innerText = msg;
+}
+function renderResult(data){
+
+document.getElementById("output").style.display="block";
+
+if(data.length===0){
+document.getElementById('output').innerHTML='No result';
+return;
+}
+
+let html='<h3>Output</h3>';
+
+html+='<input id="tableSearch" placeholder="Search in table..." style="width:300px;padding:6px;margin-bottom:10px;" onkeyup="searchTable()">';
+
+html+='<button onclick="copyTable()">Copy Table</button>';
+
+html+='<table><tr>';
+
+Object.keys(data[0]).forEach(k=>html+='<th>'+k+'</th>');
+
+html+='</tr>';
+
+data.forEach(r=>{
+html+='<tr>';
+Object.values(r).forEach(v=>html+='<td>'+v+'</td>');
+html+='</tr>';
+});
+
+html+='</table>';
+
+html+='<p><b>Total Rows: '+data.length+'</b></p>';
+
+document.getElementById('output').innerHTML="<div class='loader'></div>";
+
+setTimeout(()=>{
+document.getElementById('output').innerHTML=html;
+},400);
+
+}
+function searchTable(){
+
+let input=document.getElementById("tableSearch").value.toLowerCase();
+
+let rows=document.querySelectorAll("#output table tr");
+
+rows.forEach((row,i)=>{
+if(i===0)return;
+
+let text=row.innerText.toLowerCase();
+
+row.style.display=text.includes(input)?"":"none";
+});
+
+}
+function showHistory(){
+
+if(queryHistory.length===0){
+alert("No queries executed yet");
+return;
+}
+
+alert(queryHistory.join("\n"));
+
+}
+</script>
+</body>
+</html>
