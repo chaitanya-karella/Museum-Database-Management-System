@@ -34,13 +34,11 @@ Use the following credentials to access the system:
 
 ## 🛠️ Tech Stack
 - SQL / MySQL
-- (Add your language if used, e.g., Java / HTML / etc.)
-
 ---
 
 ## 🖼️ Screenshots
-(Add screenshots here if possible)
-
+* LOGIN PAGE (loginpage.png)
+* Page after inserting data into tables(must) (Pageafterclickingoninsertdata.png)
 ---
 
 ## 📖 Learning Outcomes
